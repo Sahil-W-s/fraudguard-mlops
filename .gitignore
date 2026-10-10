@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# MLflow local tracking data
+mlflow.db
+mlruns/
+models/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+
+# Runtime monitoring data
+data/monitoring/
+
+.aws-sam/
+samconfig.toml
+*.bak
