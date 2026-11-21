@@ -1,0 +1,49 @@
+FRAUDGUARD GAP 1: DRIFT VS PERFORMANCE
+=======================================================
+Champion model: FraudGuardFraudDetector, version 2
+Reference: chronological training split
+PSI threshold: 0.2
+KS p-value threshold: 0.05
+Minimum daily rows: 500
+Minimum daily fraud cases: 50
+
+
+VALIDATION
+----------------------------------------
+Complete windows: 31
+Eligible windows: 31
+Excluded windows: 0
+Period AP: 0.546924
+Mean daily AP: 0.532567
+Mean PSI drift share: 0.0516
+Mean KS drift share: 0.4625
+Mean combined drift share: 0.4754
+
+TEST
+----------------------------------------
+Complete windows: 30
+Eligible windows: 30
+Excluded windows: 0
+Period AP: 0.493117
+Mean daily AP: 0.479060
+Mean PSI drift share: 0.0650
+Mean KS drift share: 0.4979
+Mean combined drift share: 0.5158
+
+SPEARMAN CORRELATIONS
+----------------------------------------
+validation | psi_drift_share vs ap_drop_vs_period | rho=-0.2596 | p=0.15842 | BH-adjusted p=0.71920
+validation | psi_drift_share vs fraud_prevalence | rho=0.1447 | p=0.43746 | BH-adjusted p=0.87423
+validation | ks_drift_share vs ap_drop_vs_period | rho=-0.2580 | p=0.16115 | BH-adjusted p=0.71920
+validation | ks_drift_share vs fraud_prevalence | rho=0.0280 | p=0.88128 | BH-adjusted p=0.91216
+validation | combined_drift_share vs ap_drop_vs_period | rho=-0.2473 | p=0.17980 | BH-adjusted p=0.71920
+validation | combined_drift_share vs fraud_prevalence | rho=0.0207 | p=0.91216 | BH-adjusted p=0.91216
+test | psi_drift_share vs ap_drop_vs_period | rho=0.1044 | p=0.58282 | BH-adjusted p=0.87423
+test | psi_drift_share vs fraud_prevalence | rho=-0.1193 | p=0.52995 | BH-adjusted p=0.87423
+test | ks_drift_share vs ap_drop_vs_period | rho=-0.1443 | p=0.44685 | BH-adjusted p=0.87423
+test | ks_drift_share vs fraud_prevalence | rho=0.0537 | p=0.77813 | BH-adjusted p=0.91216
+test | combined_drift_share vs ap_drop_vs_period | rho=-0.1156 | p=0.54281 | BH-adjusted p=0.87423
+test | combined_drift_share vs fraud_prevalence | rho=0.0374 | p=0.84462 | BH-adjusted p=0.91216
+
+Interpretation: positive correlation between drift share and AP drop indicates that greater drift is associated with lower daily AP.
+These are observational associations, not causal effects. Daily windows are temporally ordered, and AP is sensitive to fraud prevalence.
