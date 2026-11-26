@@ -1,0 +1,16 @@
+FROM public.ecr.aws/lambda/python:3.12
+
+RUN dnf install -y libgomp && dnf clean all
+
+COPY requirements-lambda.txt .
+RUN pip install --no-cache-dir -r requirements-lambda.txt
+
+COPY src/ ${LAMBDA_TASK_ROOT}/src/
+COPY docs/validated_selected_features.csv ${LAMBDA_TASK_ROOT}/docs/validated_selected_features.csv
+COPY deployment/model/ ${LAMBDA_TASK_ROOT}/deployment/model/
+
+ENV MLFLOW_MODEL_URI=/var/task/deployment/model \
+    MLFLOW_TRACKING_URI=file:///tmp/mlruns \
+    FRAUDGUARD_PREDICTION_DB=/tmp/predictions.db
+
+CMD ["src.api.lambda_handler.handler"]

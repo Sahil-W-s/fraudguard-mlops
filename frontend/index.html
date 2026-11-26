@@ -1,0 +1,1373 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Score card transactions with the FraudGuard model and see which features drove each score.">
+  <title>FraudGuard — Precision Risk Intelligence</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a84ff'/><path d='M16 6l8 3.5v6.5c0 5-3.4 9.5-8 11-4.6-1.5-8-6-8-11V9.5L16 6z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-elevated: #0b0c10;
+      --surface: rgba(22, 24, 29, 0.72);
+      --surface-solid: #16181d;
+      --surface-hover: rgba(255, 255, 255, 0.06);
+      --surface-active: rgba(10, 132, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink: #f5f5f7;
+      --ink-secondary: #a1a1a6;
+      --ink-muted: #6e6e73;
+      --accent: #0a84ff;
+      --accent-glow: rgba(10, 132, 255, 0.35);
+      --risk: #ff453a;
+      --risk-soft: rgba(255, 69, 58, 0.14);
+      --clear: #30d158;
+      --clear-soft: rgba(48, 209, 88, 0.14);
+      --warn: #ffd60a;
+      --warn-soft: rgba(255, 214, 10, 0.14);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 15px/1.5 var(--font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      min-height: 100vh;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(10, 132, 255, 0.13), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 85% 20%, rgba(48, 209, 88, 0.05), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Sticky Apple-style Frosted Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px clamp(16px, 3vw, 36px);
+      background: rgba(11, 12, 16, 0.72);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0a84ff 0%, #0055d4 100%);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 16px rgba(10, 132, 255, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      letter-spacing: 0;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .telemetry-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .telemetry-pills {
+        display: none;
+      }
+    }
+
+    .t-pill {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .t-pill strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    #status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    #status i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--warn);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    #status[data-s="ready"] {
+      border-color: rgba(48, 209, 88, 0.3);
+      background: rgba(48, 209, 88, 0.08);
+      color: #86efac;
+    }
+
+    #status[data-s="ready"] i {
+      background: var(--clear);
+      box-shadow: 0 0 10px var(--clear);
+      animation: none;
+    }
+
+    #status[data-s="down"] {
+      border-color: rgba(255, 69, 58, 0.35);
+      background: rgba(255, 69, 58, 0.1);
+      color: #fca5a5;
+    }
+
+    #status[data-s="down"] i {
+      background: var(--risk);
+      box-shadow: 0 0 10px var(--risk);
+      animation: none;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.45;
+        transform: scale(0.85);
+      }
+    }
+
+    /* Main Workspace Shell */
+    .shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 24px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px clamp(16px, 3vw, 36px) 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 16px;
+      }
+    }
+
+    /* Left Queue Panel */
+    .queue {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      position: sticky;
+      top: 78px;
+      max-height: calc(100vh - 104px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 900px) {
+      .queue {
+        position: static;
+        max-height: 44vh;
+      }
+    }
+
+    .qhead {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .qhead-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qhead h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qcount {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* iOS-style Toggle Switch */
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      transition: background 0.25s var(--ease-spring);
+    }
+
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s var(--ease-spring);
+    }
+
+    .toggle-switch input:checked+.toggle-track {
+      background: var(--accent);
+    }
+
+    .toggle-switch input:checked+.toggle-track::after {
+      transform: translateX(16px);
+    }
+
+    .toggle-switch input:focus-visible+.toggle-track {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    #list {
+      list-style: none;
+      margin: 0;
+      padding: 8px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    #list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    #list li+li {
+      margin-top: 4px;
+    }
+
+    #list button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-spring);
+    }
+
+    #list button:hover {
+      background: var(--surface-hover);
+      border-color: var(--border);
+    }
+
+    #list button[aria-current="true"] {
+      background: var(--surface-active);
+      border-color: rgba(10, 132, 255, 0.45);
+      box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.2);
+    }
+
+    .amt {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .meta {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      grid-column: 1;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+    }
+
+    .badge {
+      grid-row: 1 / 3;
+      grid-column: 2;
+      align-self: center;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.bad {
+      color: var(--risk);
+      background: var(--risk-soft);
+      border: 1px solid rgba(255, 69, 58, 0.28);
+    }
+
+    .badge.good {
+      color: var(--clear);
+      background: var(--clear-soft);
+      border: 1px solid rgba(48, 209, 88, 0.28);
+    }
+
+    /* Right Stage */
+    .case {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: clamp(20px, 3vw, 30px);
+      animation: fadeUp 0.38s var(--ease-spring) both;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Hero Placeholder */
+    .hero-empty {
+      text-align: center;
+      padding: clamp(44px, 8vw, 84px) 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hero-orb {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(10, 132, 255, 0.22), rgba(48, 209, 88, 0.12));
+      border: 1px solid rgba(10, 132, 255, 0.3);
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+      box-shadow: 0 12px 32px rgba(10, 132, 255, 0.15);
+    }
+
+    .hero-empty h2 {
+      margin: 0;
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, #a1a1a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .placeholder {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 50ch;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* Loading State */
+    .loading-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 64px 24px;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-card h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    /* Verdict Hero Card */
+    .verdict-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+    }
+
+    .score-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eyebrow {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .score {
+      font-size: clamp(54px, 7vw, 84px);
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 15%, #c7c7cc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .score span {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0;
+      margin-left: 6px;
+      -webkit-text-fill-color: var(--ink-muted);
+    }
+
+    .verdict-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .verdict-pill.flag {
+      background: var(--risk-soft);
+      color: #ff6961;
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      box-shadow: 0 0 24px rgba(255, 69, 58, 0.14);
+    }
+
+    .verdict-pill.pass {
+      background: var(--clear-soft);
+      color: #4ade80;
+      border: 1px solid rgba(48, 209, 88, 0.35);
+      box-shadow: 0 0 24px rgba(48, 209, 88, 0.12);
+    }
+
+    .verdict-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* DJI-style Precision Telemetry Ruler */
+    .ruler-wrap {
+      margin: 28px 0 18px;
+    }
+
+    .ruler {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      overflow: visible;
+    }
+
+    .zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      border-radius: 0 999px 999px 0;
+      background: linear-gradient(90deg, rgba(255, 69, 58, 0.22), rgba(255, 69, 58, 0.45));
+    }
+
+    .line {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 2px;
+      background: var(--risk);
+      border-radius: 2px;
+    }
+
+    .line span {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: #ff6961;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .needle {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow), 0 2px 8px rgba(0, 0, 0, 0.6);
+      transition: left 0.85s var(--ease-spring);
+      z-index: 2;
+    }
+
+    .ends {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Outcome Banner */
+    .outcome {
+      margin: 16px 0 0;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-secondary);
+    }
+
+    .outcome.ok {
+      border-color: rgba(48, 209, 88, 0.28);
+      background: rgba(48, 209, 88, 0.07);
+      color: #d1fae5;
+    }
+
+    .outcome.no {
+      border-color: rgba(255, 69, 58, 0.3);
+      background: rgba(255, 69, 58, 0.08);
+      color: #fee2e2;
+    }
+
+    /* Section Headers */
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .sec-head h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .note {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      max-width: 66ch;
+    }
+
+    /* SHAP Diverging Bars */
+    .drivers-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(140px, 220px) 1fr 64px;
+      gap: 14px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .row:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .row {
+        grid-template-columns: 1fr 56px;
+        gap: 6px 12px;
+      }
+
+      .track {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+    }
+
+    .row .n {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .row .n small {
+      display: block;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 400;
+      overflow-wrap: anywhere;
+      margin-top: 2px;
+    }
+
+    .row .v {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .row .v.up {
+      color: #ff6961;
+      background: var(--risk-soft);
+    }
+
+    .row .v.dn {
+      color: #4ade80;
+      background: var(--clear-soft);
+    }
+
+    .track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .track::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -4px;
+      bottom: -4px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 1;
+    }
+
+    .seg {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      transition: width 0.6s var(--ease-spring);
+    }
+
+    .seg.up {
+      left: 50%;
+      border-radius: 0 999px 999px 0;
+      background: linear-gradient(90deg, #ff453a, #ff6961);
+      box-shadow: 0 0 12px rgba(255, 69, 58, 0.35);
+    }
+
+    .seg.dn {
+      right: 50%;
+      border-radius: 999px 0 0 999px;
+      background: linear-gradient(270deg, #30d158, #4ade80);
+      box-shadow: 0 0 12px rgba(48, 209, 88, 0.3);
+    }
+
+    /* What-if Simulator Form */
+    .adjust form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: end;
+      margin-top: 16px;
+    }
+
+    .adjust label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .adjust input,
+    .adjust select {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--ink);
+      font-size: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .adjust input:focus,
+    .adjust select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(10, 132, 255, 0.35);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: #2997ff;
+      box-shadow: 0 6px 20px rgba(10, 132, 255, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+    }
+
+    /* Error Card */
+    .err {
+      border: 1px solid rgba(255, 69, 58, 0.35);
+      background: rgba(255, 69, 58, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+    }
+
+    .err p {
+      margin: 0 0 14px;
+      color: #fecaca;
+    }
+
+    /* Footer Facts */
+    .facts {
+      border-top: 1px solid var(--border);
+      background: rgba(11, 12, 16, 0.65);
+      padding: 20px clamp(16px, 3vw, 36px);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .facts-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .facts dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      margin: 0;
+    }
+
+    .facts dt {
+      display: inline;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .facts dd {
+      display: inline;
+      margin: 0 0 0 6px;
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .facts p {
+      margin: 10px 0 0;
+      max-width: 92ch;
+      line-height: 1.55;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .needle,
+      .seg,
+      .card,
+      #status i {
+        transition: none;
+        animation: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l8 3.5v6.5c0 5-3.4 9.5-8 11-4.6-1.5-8-6-8-11V5.5L12 2z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand">FraudGuard <span class="brand-tag">Pro</span></h1>
+        <span class="brand-sub">Real-time Transaction Risk &amp; SHAP Telemetry</span>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="telemetry-pills" aria-hidden="true">
+        <span class="t-pill">Trained <strong>413K</strong></span>
+        <span class="t-pill">Precision <strong>74%</strong></span>
+        <span class="t-pill">AP <strong>0.49</strong></span>
+      </div>
+      <div id="status" role="status" data-s="wait"><i></i><span>Connecting to model</span></div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="queue" aria-label="Transaction queue">
+      <div class="qhead">
+        <div class="qhead-top">
+          <h2>Transaction Queue <span class="qcount" id="qcount">0</span></h2>
+        </div>
+        <label class="toggle-label" for="reveal">
+          <span>Show recorded outcomes</span>
+          <span class="toggle-switch">
+            <input type="checkbox" id="reveal">
+            <span class="toggle-track" aria-hidden="true"></span>
+          </span>
+        </label>
+      </div>
+      <ul id="list"></ul>
+    </aside>
+
+    <main class="case" id="case" aria-live="polite" aria-busy="false"></main>
+  </div>
+
+  <footer class="facts">
+    <div class="facts-inner">
+      <dl>
+        <div>
+          <dt>Trained on</dt>
+          <dd>413,378 transactions</dd>
+        </div>
+        <div>
+          <dt>Tested on</dt>
+          <dd>88,581 later transactions</dd>
+        </div>
+        <div>
+          <dt>Test precision</dt>
+          <dd>74%</dd>
+        </div>
+        <div>
+          <dt>Test recall</dt>
+          <dd>33%</dd>
+        </div>
+        <div>
+          <dt>Average precision</dt>
+          <dd>0.49</dd>
+        </div>
+      </dl>
+      <p>The model flags a transaction when its score passes 90. At that line it catches about one fraud in three, and
+        about one flag in four is a false alarm. Scores rank risk and are not literal probabilities. Most feature names
+        are anonymised by the dataset.</p>
+    </div>
+  </footer>
+
+  <script>
+    "use strict";
+    // Lambda Function URL, no trailing slash.
+    const API_URL = "https://qtlya6eulip3erierpiumweax40erizr.lambda-url.ap-southeast-2.on.aws";
+    const COLD_START_MS = 5000;
+
+    const NAMES = {
+      TransactionAmt: "Amount", ProductCD: "Product code", card6: "Card type",
+      P_emaildomain: "Purchaser email domain", R_emaildomain: "Recipient email domain",
+      DeviceInfo: "Device", id_31: "Browser", addr1: "Billing region", card1: "Card identifier"
+    };
+    const $ = s => document.querySelector(s);
+    const el = (tag, props, ...kids) => {
+      const n = Object.assign(document.createElement(tag), props || {});
+      kids.forEach(k => n.append(k));
+      return n;
+    };
+    const state = { samples: [], idx: -1, run: 0, cache: new Map(), reveal: false };
+    const money = v => v == null ? "No amount" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(v);
+
+    async function request(path, opts = {}, { timeout = 70000, retries = 2 } = {}) {
+      let last;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), timeout);
+        try {
+          const res = await fetch(API_URL + path, { ...opts, signal: ctl.signal });
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) return body;
+          const d = body.detail;
+          last = new Error(typeof d === "string" ? d : (d && (d.message || d.reason)) || "The API returned status " + res.status + ".");
+          if (![502, 503, 504].includes(res.status)) throw Object.assign(last, { final: true });
+        } catch (e) {
+          if (e.final) throw e;
+          last = e.name === "AbortError" ? new Error("The model took too long to respond.") : (last || new Error("Could not reach the API."));
+        } finally { clearTimeout(timer); }
+        if (attempt < retries) await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+      }
+      throw last;
+    }
+
+    function setStatus(s, text) {
+      const n = $("#status");
+      n.dataset.s = s;
+      n.querySelector("span").textContent = text;
+    }
+
+    async function warm() {
+      setStatus("wait", "Starting model");
+      try {
+        const h = await request("/health", {}, { retries: 3 });
+        h.model_loaded ? setStatus("ready", "Model ready") : setStatus("down", "Model not loaded");
+      } catch { setStatus("down", "API unreachable"); }
+    }
+
+    function queueRow(s, i) {
+      const p = s.payload;
+      const btn = el("button", { type: "button" },
+        el("span", { className: "amt", textContent: money(p.TransactionAmt) }),
+        el("span", { className: "meta", textContent: "Product " + (p.ProductCD ?? "unknown") + " · " + (p.card6 ?? "card missing") + (p.P_emaildomain ? " · " + p.P_emaildomain : "") }));
+      btn.dataset.i = i;
+      btn.addEventListener("click", () => select(i));
+      btn.addEventListener("keydown", e => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        const items = [...document.querySelectorAll("#list button")];
+        const next = items[items.indexOf(btn) + (e.key === "ArrowDown" ? 1 : -1)];
+        if (next) next.focus();
+      });
+      btn.append(el("span", { className: "badge", hidden: true }));
+      return el("li", {}, btn);
+    }
+
+    function paintBadges() {
+      document.querySelectorAll("#list button").forEach(b => {
+        const s = state.samples[b.dataset.i], badge = b.querySelector(".badge");
+        badge.hidden = !state.reveal;
+        badge.textContent = s.actual_is_fraud ? "Fraud" : "Legitimate";
+        badge.className = "badge " + (s.actual_is_fraud ? "bad" : "good");
+      });
+    }
+
+    function renderQueue() {
+      const n = state.samples.length;
+      // Fixed shuffle so recorded outcomes are not grouped together in the list.
+      state.samples = state.samples.map((s, i) => ({ s, k: (i * 5 + 3) % n })).sort((a, b) => a.k - b.k).map(x => x.s);
+      $("#qcount").textContent = String(n);
+      $("#list").replaceChildren(...state.samples.map(queueRow));
+      paintBadges();
+    }
+
+    function placeholder() {
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("width", "28");
+      icon.setAttribute("height", "28");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "#0a84ff");
+      icon.setAttribute("stroke-width", "1.8");
+      icon.innerHTML = "<circle cx='12' cy='12' r='9'/><path d='M12 8v4l3 2'/>";
+
+      $("#case").replaceChildren(
+        el("section", { className: "card hero-empty" },
+          el("div", { className: "hero-orb", ariaHidden: "true" }, icon),
+          el("h2", { textContent: "Inspect a transaction" }),
+          el("p", { className: "placeholder", textContent: "Choose any transaction from the queue to score it in real time, visualize its risk threshold, and explore the SHAP features driving the model's decision." }))
+      );
+    }
+
+    function currentPayload() {
+      const base = { ...state.samples[state.idx].payload }, f = $("#adj");
+      if (!f) return base;
+      const amt = f.elements.amt.value.trim();
+      base.TransactionAmt = amt === "" ? null : Number(amt);
+      base.ProductCD = f.elements.prod.value || null;
+      base.card6 = f.elements.card.value || null;
+      base.P_emaildomain = f.elements.mail.value.trim() || null;
+      return base;
+    }
+
+    function select(i) {
+      state.idx = i;
+      document.querySelectorAll("#list button").forEach(b => b.setAttribute("aria-current", String(Number(b.dataset.i) === i)));
+      score(state.samples[i].payload);
+    }
+
+    async function score(payload) {
+      const id = ++state.run, key = JSON.stringify(payload), box = $("#case");
+      box.setAttribute("aria-busy", "true");
+      let result = state.cache.get(key);
+      if (!result) {
+        box.replaceChildren(
+          el("section", { className: "card loading-card" },
+            el("div", { className: "spinner", ariaHidden: "true" }),
+            el("h2", { textContent: "Analyzing transaction" }),
+            el("p", { className: "placeholder", id: "wait", textContent: "Computing LightGBM risk score and SHAP feature attributions..." }))
+        );
+        const slow = setTimeout(() => { const w = $("#wait"); if (w) w.textContent = "The serverless model is warming up from a cold start, which takes up to 30 seconds."; }, COLD_START_MS);
+        try {
+          result = await request("/explain?top_n=8", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+          state.cache.set(key, result);
+          setStatus("ready", "Model ready");
+        } catch (e) {
+          clearTimeout(slow);
+          if (id !== state.run) return;
+          box.setAttribute("aria-busy", "false");
+          const retry = el("button", { type: "button", className: "btn-primary", textContent: "Retry scoring" });
+          retry.addEventListener("click", () => score(payload));
+          box.replaceChildren(
+            el("section", { className: "card" },
+              el("div", { className: "sec-head" }, el("h3", { textContent: "Scoring failed" })),
+              el("div", { className: "err" },
+                el("p", { textContent: e.message + " Check that the API is running, then score again." }),
+                retry)));
+          return;
+        }
+        clearTimeout(slow);
+      }
+      if (id !== state.run) return;
+      box.setAttribute("aria-busy", "false");
+      render(result, payload);
+    }
+
+    function outcomeText(actual, flagged) {
+      if (actual && flagged) return ["ok", "Caught: this transaction was fraud and the model flagged it."];
+      if (actual) return ["no", "Missed: this transaction was fraud, but its score stayed below the flag line."];
+      if (flagged) return ["no", "False alarm: this transaction was legitimate, but the model flagged it."];
+      return ["ok", "Correct pass: this transaction was legitimate and the model cleared it."];
+    }
+
+    function adjustForm(p, edited) {
+      const sel = (name, label, vals, cur) => {
+        const opts = cur == null || vals.includes(cur) ? vals : [...vals, cur];
+        return el("div", {}, el("label", { htmlFor: name, textContent: label }),
+          el("select", { id: name, name }, el("option", { value: "", textContent: "Missing" }),
+            ...opts.map(v => el("option", { value: v, textContent: v, selected: v === cur }))));
+      };
+      const resetBtn = edited ? el("button", { type: "button", className: "btn-ghost", textContent: "Reset" }) : null;
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => score(state.samples[state.idx].payload));
+      }
+      const actions = el("div", { className: "form-actions" },
+        el("button", { type: "submit", className: "btn-primary", textContent: "Score again" }));
+      if (resetBtn) actions.append(resetBtn);
+
+      const f = el("form", { id: "adj" },
+        el("div", {}, el("label", { htmlFor: "amt", textContent: "Amount (USD)" }),
+          el("input", { id: "amt", name: "amt", type: "number", step: "0.01", min: "0", value: p.TransactionAmt ?? "" })),
+        sel("prod", "Product code", ["C", "H", "R", "S", "W"], p.ProductCD),
+        sel("card", "Card type", ["credit", "debit"], p.card6),
+        el("div", {}, el("label", { htmlFor: "mail", textContent: "Purchaser email domain" }),
+          el("input", { id: "mail", name: "mail", type: "text", autocomplete: "off", value: p.P_emaildomain ?? "" })),
+        actions);
+      f.addEventListener("submit", e => { e.preventDefault(); score(currentPayload()); });
+      return f;
+    }
+
+    function render(r, payload) {
+      const sample = state.samples[state.idx], flagged = r.predicted_fraud === 1;
+      const pct = Math.max(0, Math.min(100, r.fraud_probability * 100)), line = r.threshold * 100;
+      const [tone, text] = outcomeText(sample.actual_is_fraud === 1, flagged);
+      const edited = JSON.stringify(payload) !== JSON.stringify(sample.payload);
+
+      const needle = el("div", { className: "needle" });
+      needle.style.left = "0%";
+      const lineEl = el("div", { className: "line" }, el("span", { textContent: "Flag line " + line.toFixed(0) }));
+      lineEl.style.left = line + "%";
+      const zone = el("div", { className: "zone" });
+      zone.style.width = (100 - line) + "%";
+      const ruler = el("div", { className: "ruler-wrap" },
+        el("div", { className: "ruler", role: "img", ariaLabel: "Score " + pct.toFixed(1) + " out of 100, flag line at " + line.toFixed(0) },
+          zone, lineEl, needle),
+        el("div", { className: "ends" }, el("span", { textContent: "0 — Safe" }), el("span", { textContent: "100 — High Risk" })));
+
+      const max = Math.max(...r.top_features.map(f => Math.abs(f.value))) || 1;
+      const rows = r.top_features.map(f => {
+        const raw = payload[f.feature];
+        const shown = raw == null ? "missing" : (typeof raw === "number" ? String(Math.round(raw * 100) / 100) : raw);
+        const dir = f.value >= 0 ? "up" : "dn";
+        const seg = el("span", { className: "seg " + dir });
+        seg.style.width = "0%";
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          seg.style.width = (Math.abs(f.value) / max * 50) + "%";
+        }));
+        return el("div", { className: "row" },
+          el("span", { className: "n" }, NAMES[f.feature] || f.feature, el("small", { textContent: (NAMES[f.feature] ? f.feature + ": " : "value: ") + shown })),
+          el("span", { className: "track", ariaHidden: "true" }, seg),
+          el("span", { className: "v " + dir, textContent: (f.value > 0 ? "+" : "") + f.value.toFixed(2) }));
+      });
+
+      const verdictCard = el("section", { className: "card" },
+        el("div", { className: "verdict-header" },
+          el("div", { className: "score-block" },
+            el("span", { className: "eyebrow", textContent: edited ? "Simulated Risk Score" : "Model Risk Score" }),
+            el("div", { className: "score", textContent: pct.toFixed(1) }, el("span", { textContent: "/ 100" }))),
+          el("div", { className: "verdict-pill " + (flagged ? "flag" : "pass") },
+            el("span", { className: "verdict-dot", ariaHidden: "true" }),
+            document.createTextNode(flagged ? "Flagged as likely fraud" : "Not flagged"))),
+        ruler,
+        el("p", { className: "outcome " + tone, textContent: text + (edited ? " You changed the inputs, so this score may no longer match the recorded transaction." : "") }));
+
+      const driversCard = el("section", { className: "card drivers" },
+        el("div", { className: "sec-head" },
+          el("div", {},
+            el("h3", { textContent: "What drove this score" }),
+            el("p", { className: "note", textContent: "Red bars raise the risk score and green bars lower it. Values are SHAP contributions in model log-odds." }))),
+        el("div", { className: "drivers-list" }, ...rows));
+
+      const adjustCard = el("section", { className: "card adjust" },
+        el("div", { className: "sec-head" },
+          el("div", {},
+            el("h3", { textContent: "What-If Simulator" }),
+            el("p", { className: "note", textContent: "Edit a field and score again to see how the model reacts. The other 76 inputs stay as recorded." }))),
+        adjustForm(payload, edited));
+
+      $("#case").replaceChildren(verdictCard, driversCard, adjustCard);
+
+      requestAnimationFrame(() => requestAnimationFrame(() => { needle.style.left = pct + "%"; }));
+    }
+
+    async function init() {
+      placeholder();
+      $("#reveal").addEventListener("change", e => { state.reveal = e.target.checked; paintBadges(); });
+      warm();
+      try {
+        let res = await fetch("samples.json", { cache: "no-cache" }).catch(() => null);
+        if ((!res || !res.ok) && location.protocol === "file:") {
+          res = await fetch("https://d1lqajqr52feja.cloudfront.net/samples.json", { cache: "no-cache" }).catch(() => null);
+        }
+        if (!res || !res.ok) throw new Error();
+        state.samples = await res.json();
+        if (!Array.isArray(state.samples) || !state.samples.length) throw new Error();
+        renderQueue();
+      } catch {
+        const msg = location.protocol === "file:"
+          ? "Browser security blocks loading samples.json from file://. Open https://d1lqajqr52feja.cloudfront.net/ or serve frontend/ via a local HTTP server (e.g. python -m http.server)."
+          : "samples.json is missing or empty. Run python -m scripts.export_demo_samples and upload the file next to index.html.";
+        $("#case").replaceChildren(
+          el("section", { className: "card" },
+            el("div", { className: "sec-head" }, el("h3", { textContent: "No transactions to show" })),
+            el("div", { className: "err" }, el("p", { textContent: msg }))));
+      }
+    }
+    init();
+  </script>
+</body>
+
+</html>

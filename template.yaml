@@ -1,0 +1,23 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  FraudGuardApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      MemorySize: 3008
+      Timeout: 60
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins: ['*']
+          AllowMethods: ['GET', 'POST']
+          AllowHeaders: ['content-type']
+    Metadata:
+      Dockerfile: docker/Dockerfile.lambda
+      DockerContext: .
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt FraudGuardApiUrl.FunctionUrl
